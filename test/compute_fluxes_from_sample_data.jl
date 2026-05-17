@@ -79,7 +79,7 @@ end
 # ──────────────────────────────────────────────────────────────────────────────
 # Main function
 # ──────────────────────────────────────────────────────────────────────────────
-function compute_sample_fluxes(::Type{FT} = Float64) where {FT <: AbstractFloat}
+function compute_sample_fluxes(::Type{FT} = Float64; input_dir = nothing, output_dir = nothing) where {FT <: AbstractFloat}
     overrides = (; grav = 9.80665, molmass_dryair = 0.028964, molmass_water = 0.018016)
     param_set = RRTMGPParameters(FT, overrides)
 
@@ -87,7 +87,7 @@ function compute_sample_fluxes(::Type{FT} = Float64) where {FT <: AbstractFloat}
     device  = ClimaComms.device(context)
     DA      = ClimaComms.array_type(device)
 
-    sample_dir = joinpath(@__DIR__, "..", "sample_data")
+    sample_dir = isnothing(input_dir) ? joinpath(@__DIR__, "..", "sample_data") : input_dir
 
     # ── 1. Load lookup tables ────────────────────────────────────────────────
     lw_file      = get_lookup_filename(:gas, :lw)
@@ -401,7 +401,7 @@ function compute_sample_fluxes(::Type{FT} = Float64) where {FT <: AbstractFloat}
     end
 
     # ── 7. Save to NetCDF ────────────────────────────────────────────────────
-    outfile = joinpath(sample_dir, "radiative_fluxes.nc")
+    outfile = joinpath(isnothing(output_dir) ? sample_dir : output_dir, "radiative_fluxes.nc")
     println("\nSaving results to $outfile ...")
 
     ds_out = Dataset(outfile, "c")
@@ -437,4 +437,6 @@ function compute_sample_fluxes(::Type{FT} = Float64) where {FT <: AbstractFloat}
 end
 
 # ── Run ──────────────────────────────────────────────────────────────────────
-compute_sample_fluxes(Float64)
+input_dir  = length(ARGS) >= 1 ? ARGS[1] : nothing
+output_dir = length(ARGS) >= 2 ? ARGS[2] : input_dir
+compute_sample_fluxes(Float64; input_dir, output_dir)
